@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>三维编辑 · 独立感知评审</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#173349;--sub:#4f6879;--line:#d4e0e5;--soft:#f2f6f7;--green:#006c60;--lt:#e1f3ee;--light:#ffffff;--danger:#a82828}
+body{margin:0;color:var(--ink);background:#f6f8fa;font:15px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+main,.top{width:min(1540px,96%);margin:auto}
+header{background:white;border-bottom:1px solid var(--line)}
+.top,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top{min-height:52px;padding:5px 0}
+.brand{display:flex;align-items:center;gap:9px;font-size:16px;font-weight:650}
+.brand svg{width:28px;color:var(--green)}
+.grow{flex:1}
+h1,h2,h3,p{margin:0}
+h1{font-size:26px;letter-spacing:.01em}
+h2{font-size:19px;line-height:1.4}
+h3{font-size:15px}
+small,.sub{color:var(--sub);font-size:13px}
+b,strong{font-weight:650}
+input,select,button{font:inherit;color:inherit}
+button,select,.pin{background:white;border:1px solid #c7d5dc;border-radius:7px;padding:7px 13px}
+button{cursor:pointer;white-space:nowrap}
+button:hover{background:var(--soft);border-color:#75949e}
+button:focus-visible,input:focus-visible,select:focus-visible,canvas:focus-visible{outline:3px solid #e09e3b;outline-offset:2px}
+button.primary,button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:white}
+button.primary:hover{background:#005648}
+button:disabled{cursor:default;opacity:.46}
+#err{display:block;position:sticky;top:0;z-index:4;color:var(--danger);background:#fff0eb;text-align:center;padding:9px}
+#entry{width:min(1030px,100%);margin:clamp(28px,8vh,128px) auto 30px;display:grid;grid-template-columns:1.13fr 1fr;overflow:hidden;background:#fff;border-radius:18px;border:1px solid var(--line);box-shadow:0 15px 38px #18334709}
+.entryText{padding:clamp(22px,3.6vw,54px);display:grid;gap:19px}
+.eyebrow{color:var(--green);font-size:13px;font-weight:650;letter-spacing:.08em}
+#info{color:var(--sub);line-height:1.8;font-size:14px}
+#enter{display:grid;gap:14px}
+.pin{width:100%;font-size:21px;letter-spacing:.22em;padding:10px 15px;margin-top:6px}
+.pin::placeholder{letter-spacing:.04em;font-size:15px}
+.check{display:flex;align-items:flex-start;gap:7px;color:var(--sub);font-size:13px}
+.check input{flex:none;accent-color:var(--green);width:17px;height:17px;margin:2px 0}
+#enter button{font-weight:600;padding:12px}
+.guide{background:linear-gradient(160deg,#e4f0f1,#eff4f7);display:grid;align-content:center;padding:25px;gap:8px}
+.guide canvas{width:100%;height:clamp(155px,28vh,285px);display:block;cursor:grab;touch-action:none}
+.guide p{text-align:center}
+.guide dl{margin:8px 0 0;display:grid;grid-template-columns:max-content 1fr;gap:9px;font-size:14px;align-items:baseline}
+dt{font-weight:600}
+dd{margin:0;color:var(--sub)}
+.top button,.tools button{font-size:13px;padding:6px 12px}
+#work{margin:0 auto 30px}
+.prompt{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:12px 0;flex-wrap:wrap}
+#english{font-size:13px;color:var(--sub)}
+.tools{gap:6px}
+.viewSet,.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.viewSet section{border-radius:12px;background:linear-gradient(#edf3f6,#e5edf1);border:1px solid var(--line);overflow:hidden;position:relative;min-width:0}
+.viewSet section:first-child{border-color:#aabfc6}
+.viewSet canvas{display:block;width:100%;height:clamp(190px,31vh,385px);touch-action:none;cursor:grab}
+.viewSet canvas:active{cursor:grabbing}
+.viewSet h3{font-weight:650;text-align:center;padding-top:6px;font-size:14px}
+#work.big .viewSet canvas{height:clamp(300px,55vh,660px)}
+#legend{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 6px;font-size:13px;color:var(--sub)}
+#legend b{color:var(--ink)}
+.grid{align-items:center;background:white;border-bottom:1px solid #e3ebee;padding:7px 0}
+.grid .topic{padding-left:11px}
+.topic small{display:block;font-size:12px}
+.choices{display:flex;gap:4px;align-items:center;justify-content:center;padding:0 6px}
+.choices button{flex:1;max-width:49px;min-width:0;font-size:14px;font-weight:600;padding:7px 0}
+.choices button:last-child{font-weight:400;font-size:13px;margin-left:3px}
+.choices button[aria-pressed=true]:last-child{background:#566976;border-color:#566976}
+.choices .letter{display:none}
+#answers{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#answers .grid:last-child{border-bottom:none}
+.grid.marks{text-align:center;font-size:13px;color:var(--sub);padding:4px 0;background:#f0f5f6}
+#progress{display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:center}
+#progress button{width:28px;height:29px;text-align:center;padding:0;font-size:12px}
+#progress button.done{background:var(--lt);color:var(--green);border-color:#b7ded3}
+#progress button.now{background:var(--ink);border-color:var(--ink);color:white}
+.footer{padding:13px 0;display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+#save{color:var(--green);font-size:13px}
+#done{margin:12vh auto;background:white;padding:48px;border:1px solid var(--line);border-radius:16px;width:min(520px,100%);text-align:center}
+#done p{margin:15px auto 26px}
+#staff{margin:24px auto;width:min(1100px,100%)}
+#staff p{margin:8px 0}
+#codeList{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
+.seat{border:1px solid var(--line);border-radius:10px;background:white;padding:13px}
+.seat strong{font-size:22px;letter-spacing:.12em}
+#staffScore{margin:16px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;background:white}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left}
+#reveal{margin:12px 0}
+.mean{font-size:18px;text-align:center}
+@media(max-width:1100px){
+ .choices{gap:3px;padding:0 3px}
+ .choices button:last-child{margin-left:1px}
+ .viewSet,.grid{gap:4px}
+ .tools{gap:4px}
+ .topic small{font-size:11px}
+}
+@media(max-width:830px){
+ #entry{grid-template-columns:1fr}
+ .guide{padding:16px}
+ #codeList{grid-template-columns:repeat(2,1fr)}
+ .viewSet{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .viewSet canvas{height:clamp(138px,22vh,220px)}
+ .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .grid .topic{grid-column:1/-1}
+ .topic small{display:inline;margin-left:6px}
+ .choices{flex-wrap:wrap}
+ .choices .letter{display:block;font-size:12px;flex-basis:100%;text-align:center}
+ .marks{display:none}
+ .footer{justify-content:center}
+ #progress{order:5;flex-basis:100%}
+}
+@media(max-width:610px){
+ #codeList{grid-template-columns:1fr}
+ .grid{grid-template-columns:minmax(0,1fr)}
+ .choices{flex-wrap:nowrap}
+ .choices .letter{flex-basis:21px}
+ #staffScore{overflow-x:auto}
+ .brand{font-size:14px}
+ .top{gap:6px}
+}
+@media(max-height:800px) and (min-width:950px){
+ .viewSet canvas{height:28vh}
+ .top{min-height:42px}
+ .prompt{padding:6px 0}
+ .footer{padding:8px 0}
+ .grid{padding:5px 0}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m16 2 13 7.5v13L16 30 3 22.5v-13zM3 9.5l13 7.3 13-7.3M16 17v13"/><circle cx="16" cy="17" r="2.3" fill="currentColor"/></svg>
+      三维编辑感知评审
+    </div>
+    <span class="grow"></span>
+    <strong id="counter"></strong>
+    <span id="save" role="status"></span>
+    <button id="pause" hidden>保存并退出</button>
+  </div>
+</header>
+<div id="err" role="alert" hidden></div>
+<main>
+<div id="entry">
+  <section class="entryText">
+    <div>
+      <p class="eyebrow">独立评分　·　17 道题</p>
+      <h1>观察每次编辑带来的变化</h1>
+    </div>
+    <p id="info">每题有一幅原始点云和三幅匿名结果。对照指令给每幅结果分别评分，允许同分。A、B、C 的顺序会改变。请独立判断，不与他人讨论。细节看不清时可选“？”。</p>
+    <form id="enter" autocomplete="off">
+      <label>个人评审码
+        <input id="code" class="pin" type="password" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" placeholder="输入八位数字" autocomplete="off" required>
+      </label>
+      <label class="check"><input type="checkbox" id="consent" required><span>我自愿参加本次研究，未参与方法设计或事先查看方法对应关系。我同意在本机记录匿名评分、同意与提交时间并用于汇总分析。可以暂停或在提交前退出。</span></label>
+      <button class="primary" type="submit">开始或继续评审</button>
+      <span class="sub">评分自动保存在本机。请保留个人码以便续评。无需姓名、账号或联网。</span>
+    </form>
+  </section>
+  <aside class="guide">
+    <canvas id="demo" aria-label="可拖动的练习点云" tabindex="0"></canvas>
+    <p class="sub">练习视图 · 拖动旋转，滚轮缩放，按住 Shift 拖动平移</p>
+    <dl>
+      <dt>语义正确性</dt><dd>是否改对部件、操作、方向和幅度</dd>
+      <dt>视觉自然度</dt><dd>形态是否自然，有无异常突起或噪点</dd>
+      <dt>局部完整性</dt><dd>局部有无碎裂、撕裂、残留或异常缺口</dd>
+      <dt>非目标保持</dt><dd>其他部件是否保持原来的形状与位置</dd>
+    </dl>
+  </aside>
+</div>
+<div id="staff" hidden>
+  <div class="row"><h1>组织者进度</h1><b id="tally"></b><span class="grow"></span><button id="refresh">刷新</button><button id="leave">切回评审入口</button></div>
+  <p class="sub">仅向每个人分发一个未使用的码。交接电脑前请关闭管理页和聊天窗口。续评沿用原码。收齐后再显示方法名称和比较结果。</p>
+  <div id="codeList"></div>
+  <div id="staffScore" hidden>
+    <div class="row"><h2>已收齐 · 按请求等权汇总</h2>
+      <select id="scope" aria-label="操作"><option value="all">全部操作</option><option value="rotate">旋转</option><option value="scale">缩放</option><option value="translate">位移</option><option value="remove">删除</option></select>
+    </div>
+    <table><thead><tr><th>维度</th><th>方法</th><th>有效评分</th><th>均分</th><th>相对该方法的配对差及 95% 区间</th></tr></thead><tbody id="summary"></tbody></table>
+    <div id="reveal" class="row"><label>逐题查看　<select id="request"></select></label><span class="sub">各列为本题有效人评分的均值，问号不计入分母。</span></div>
+  </div>
+</div>
+<div id="work" hidden>
+  <div class="prompt">
+    <div><h2 id="zh"></h2><p id="english" lang="en"></p></div>
+    <div class="row tools" id="tools">
+      <button data-angle="0,0">正视</button><button data-angle="90,0">侧视</button><button data-angle="0,90">俯视</button>
+      <button id="expand" aria-pressed="false">放大视窗</button><button id="reset">复位</button>
+    </div>
+  </div>
+  <div class="viewSet" id="views"></div>
+  <div id="legend"><b>1 很差　2 较差　3 一般　4 较好　5 很好　？ 无法判断</b><span>四图联动 · 拖动旋转 · 滚轮缩放 · Shift 拖动平移 · 正向旋转遵循右手定则</span></div>
+  <div id="answers"></div>
+  <div class="footer" id="footer">
+    <button id="prev">上一题</button>
+    <div id="progress"></div>
+    <button id="next" class="primary">下一题</button>
+  </div>
+  <p id="hint" class="sub">按指令要求判断。删除后应当消失的部分、移动后应当空出的位置，不算结构缺损。A、B、C 可同分。</p>
+</div>
+<div id="done" hidden><h1>已提交，谢谢参与</h1><p>本次评审已锁定，其他人看不到你的评分。</p><button id="handover" class="primary">返回评审入口</button></div>
+</main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const texts=[
+  ['语义正确性','目标、操作、方向和幅度是否正确'],
+  ['视觉自然度','形态是否自然，无畸变或异常噪点'],
+  ['局部结构完整性','目标邻域和接缝是否完整、无残留'],
+  ['非目标区域保持','其余部件的形状和位置是否不变']
+]
+const axes=['semantic','natural','integrity','preservation']
+const labels=['原始物体','结果 A','结果 B','结果 C']
+const panels=[]
+const titles=[]
+const buttons=[]
+const progress=[]
+let camera
+let pending=false
+let data=[]
+let size=2.5
+let active=null
+let session=''
+let current=null
+let working=false
+let queue=Promise.resolve()
+let lastInput=Date.now()
+const manager=location.hash.startsWith('#staff=')?location.hash.slice(7):''
+let stats=null
+function node(tag,name,text){
+  const el=document.createElement(tag)
+  if(name)el.className=name
+  if(text!==undefined)el.textContent=text
+  return el
+}
+function error(e){
+  $('err').hidden=!e
+  $('err').textContent=e?e.message||String(e):''
+}
+async function call(op,payload={}){
+  const r=await fetch('/task',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,...payload}),cache:'no-store'})
+  const a=await r.json()
+  if(!r.ok)throw Error(a.error||'无法连接评审服务，请联系组织者')
+  return a
+}
+function reset(){
+  camera={a:0.48,b:0.31,z:1,x:0,y:0}
+  draw()
+}
+function loadPoints(encoded){
+  const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))
+  const points=new Float32Array(bytes.buffer)
+  if(points.length!==49152)throw Error('点云未完整加载，请联系组织者')
+  const center=[0,0,0]
+  for(let k=0;k<3;k++){
+    let lo=Infinity
+    let hi=-Infinity
+    for(let i=k;i<points.length;i+=3){
+      lo=Math.min(lo,points[i])
+      hi=Math.max(hi,points[i])
+    }
+    center[k]=(lo+hi)*.5
+  }
+  let radius=0
+  for(let i=0;i<points.length;i+=3){
+    for(let k=0;k<3;k++)points[i+k]-=center[k]
+    radius=Math.max(radius,Math.hypot(points[i],points[i+1],points[i+2]))
+  }
+  size=radius*2.1
+  data=panels.map((_,i)=>points.subarray(12288*i,12288*(i+1)))
+  reset()
+}
+function demoCloud(){
+  const points=[]
+  for(let i=0;i<96;i++){
+    const u=i*Math.PI/48
+    for(let j=0;j<44;j++){
+      const v=j*Math.PI/22
+      const r=.66+.22*Math.cos(v)
+      points.push(r*Math.cos(u),.22*Math.sin(v)+.18*Math.cos(u*3),r*Math.sin(u))
+    }
+  }
+  return points
+}
+const practice=demoCloud()
+function paint(canvas,pts,demo){
+  const box=canvas.getBoundingClientRect()
+  if(!box.width||!box.height)return
+  const dpr=Math.min(2,Math.max(1.4,devicePixelRatio||1))
+  const w=Math.round(box.width*dpr)
+  const h=Math.round(box.height*dpr)
+  if(w!==canvas.width||h!==canvas.height){
+    canvas.width=w
+    canvas.height=h
+  }
+  const ctx=canvas.getContext('2d')
+  const im=ctx.createImageData(w,h)
+  const px=im.data
+  const zbuf=new Float32Array(w*h).fill(-Infinity)
+  const sa=Math.sin(camera.a)
+  const ca=Math.cos(camera.a)
+  const sb=Math.sin(camera.b)
+  const cb=Math.cos(camera.b)
+  const scale=camera.z*Math.min(w,h)/(demo?1.95:size)
+  const radius=Math.max(1.3*dpr,Math.min(w,h)*.0081)*Math.min(1.7,Math.sqrt(camera.z))
+  const cx=w*(.5+camera.x)
+  const cy=h*(.5+camera.y)
+  for(let i=0;i<pts.length;i+=3){
+    const X=pts[i]
+    const Y=pts[i+1]
+    const Z=pts[i+2]
+    const t=sa*X+ca*Z
+    const x=cx+scale*(ca*X-sa*Z)
+    const y=cy-scale*(cb*Y-sb*t)
+    const z=sb*Y+cb*t
+    if(x< -radius||x>w+radius||y< -radius||y>h+radius)continue
+    const left=Math.max(0,Math.ceil(x-radius))
+    const right=Math.min(w-1,Math.floor(x+radius))
+    const top=Math.max(0,Math.ceil(y-radius))
+    const bottom=Math.min(h-1,Math.floor(y+radius))
+    for(let b=top;b<=bottom;b++){
+      const dy=(b-y)/radius
+      for(let a=left;a<=right;a++){
+        const dx=(a-x)/radius
+        const d=1-dy*dy-dx*dx
+        if(d<0)continue
+        const u=b*w+a
+        const nz=Math.sqrt(d)
+        const depth=z+radius*nz/scale
+        if(zbuf[u]>=depth)continue
+        zbuf[u]=depth
+        const l=.48+.44*nz-.29*dy-.19*dx+.72*z/(demo?2:size)
+        px[4*u]=16+(demo?12:35)*l
+        px[4*u+1]=42+(demo?91:60)*l
+        px[4*u+2]=55+(demo?69:77)*l
+        px[4*u+3]=255
+      }
+    }
+  }
+  ctx.putImageData(im,0,0)
+  ctx.save()
+  ctx.scale(dpr,dpr)
+  const W=w/dpr
+  const H=h/dpr
+  const s=Math.min(22,W*.073)
+  const ox=s+13
+  const oy=H-s-13
+  ctx.fillStyle='#f8fbfce0'
+  ctx.beginPath()
+  ctx.arc(ox,oy,s+11,0,Math.PI*2)
+  ctx.fill()
+  ctx.textAlign='center'
+  ctx.textBaseline='middle'
+  ctx.lineWidth=1.8
+  ctx.font='bold 11px Segoe UI, sans-serif'
+  for(const [x,y,label,color] of [[ca,sb*sa,'X','#aa3e32'],[0,-cb,'Y','#007559'],[-sa,sb*ca,'Z','#3252b2']]){
+    ctx.strokeStyle=color
+    ctx.fillStyle=color
+    ctx.beginPath()
+    ctx.moveTo(ox,oy)
+    ctx.lineTo(ox+s*x,oy+s*y)
+    ctx.stroke()
+    ctx.fillText(label,ox+(s+6)*x,oy+(s+6)*y)
+  }
+  if(!demo){
+    let unit=.2
+    while(unit*scale/dpr>W*.32)unit/=2
+    while(unit*scale/dpr<20)unit*=2
+    const x=W-15-unit*scale/dpr
+    ctx.fillStyle='#f8fbfce0'
+    ctx.fillRect(x-7,H-29,W-x,29)
+    ctx.fillStyle='#253f55'
+    ctx.fillRect(x,H-9,W-15-x,1.5)
+    ctx.fillRect(x,H-12,1.5,6)
+    ctx.fillRect(W-16,H-12,1.5,6)
+    ctx.fillText(String(Number(unit.toFixed(4))),(x+W-15)/2,H-20)
+  }
+  ctx.restore()
+}
+function draw(){
+  if(pending)return
+  pending=true
+  requestAnimationFrame(()=>{
+    pending=false
+    if(!$('entry').hidden)paint($('demo'),practice,true)
+    if(!$('work').hidden&&data.length===4)panels.forEach((p,i)=>paint(p,data[i],false))
+  })
+}
+function controls(c){
+  c.onpointerdown=e=>{
+    c.setPointerCapture(e.pointerId)
+    active=[e.clientX,e.clientY,{...camera},e.shiftKey||e.button===2]
+  }
+  c.onpointermove=e=>{
+    if(!active||!c.hasPointerCapture(e.pointerId))return
+    const dx=(e.clientX-active[0])/c.clientWidth
+    const dy=(e.clientY-active[1])/c.clientHeight
+    if(active[3]){
+      camera.x=active[2].x+dx
+      camera.y=active[2].y+dy
+    }else{
+      camera.a=active[2].a-dx*Math.PI
+      camera.b=Math.max(-1.571,Math.min(1.571,active[2].b+dy*Math.PI))
+    }
+    draw()
+  }
+  c.onlostpointercapture=()=>{active=null}
+  c.oncontextmenu=e=>e.preventDefault()
+  c.addEventListener('wheel',e=>{
+    e.preventDefault()
+    const z=Math.max(.55,Math.min(10,camera.z*Math.exp(-.0015*e.deltaY)))
+    camera.x+=(e.offsetX/c.clientWidth-.5-camera.x)*(1-z/camera.z)
+    camera.y+=(e.offsetY/c.clientHeight-.5-camera.y)*(1-z/camera.z)
+    camera.z=z
+    draw()
+  },{passive:false})
+  c.onkeydown=e=>{
+    if(!['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','+','=','-','0'].includes(e.key))return
+    e.preventDefault()
+    if(e.key==='0')reset()
+    if(e.key==='ArrowRight')camera.a+=.14
+    if(e.key==='ArrowLeft')camera.a-=.14
+    if(e.key==='ArrowDown')camera.b-=.14
+    if(e.key==='ArrowUp')camera.b+=.14
+    if(['+','='].includes(e.key))camera.z=Math.min(10,camera.z*1.15)
+    if(e.key==='-')camera.z=Math.max(.55,camera.z/1.15)
+    draw()
+  }
+}
+for(const label of labels){
+  const section=node('section')
+  const title=node('h3','',label)
+  const c=node('canvas')
+  c.tabIndex=0
+  c.setAttribute('aria-label',label+'，方向键旋转，加减键缩放，0 复位')
+  section.append(title,c)
+  $('views').append(section)
+  panels.push(c)
+  titles.push(title)
+  controls(c)
+}
+controls($('demo'))
+const resize=new ResizeObserver(draw)
+resize.observe($('views'))
+resize.observe($('demo'))
+$('reset').onclick=reset
+for(const b of document.querySelectorAll('[data-angle]')){
+  b.onclick=()=>{
+    const [a,e]=b.dataset.angle.split(',').map(Number)
+    reset()
+    camera.a=a*Math.PI/180
+    camera.b=e*Math.PI/180
+    draw()
+  }
+}
+$('expand').onclick=()=>{
+  const big=$('work').classList.toggle('big')
+  $('expand').setAttribute('aria-pressed',String(big))
+  $('expand').textContent=big?'恢复视窗':'放大视窗'
+  draw()
+}
+function buildGrid(means){
+  $('answers').replaceChildren()
+  const head=node('div','grid marks')
+  for(const label of ['评审维度',...titles.slice(1).map(t=>t.textContent)])head.append(node('b','',label))
+  $('answers').append(head)
+  texts.forEach(([label,hint],d)=>{
+    const row=node('div','grid')
+    const topic=node('div','topic')
+    topic.append(node('b','',label),node('small','',hint))
+    row.append(topic)
+    for(let slot=0;slot<3;slot++){
+      const cell=3*d+slot
+      if(means){
+        const name=titles[slot+1].textContent
+        row.append(node('div','mean',name+'  '+number(means[d][slot])))
+        continue
+      }
+      const group=node('div','choices')
+      const tag='ABC'[slot]
+      group.setAttribute('role','group')
+      group.setAttribute('aria-label',label+' '+tag)
+      group.append(node('strong','letter',tag))
+      buttons[cell]=[]
+      for(const score of [1,2,3,4,5,0]){
+        const b=node('button','',score?String(score):'？')
+        b.setAttribute('aria-label',tag+' '+label+' '+(score?score+'分':'无法判断'))
+        b.setAttribute('aria-pressed','false')
+        b.onclick=()=>vote(cell,score)
+        group.append(b)
+        buttons[cell][score]=b
+      }
+      row.append(group)
+    }
+    $('answers').append(row)
+  })
+}
+function setTask(t){
+  $('zh').textContent=t.zh
+  $('english').textContent=t.en
+  $('work').hidden=false
+  loadPoints(t.xyz)
+}
+function display(t){
+  current=t
+  $('entry').hidden=true
+  $('pause').hidden=false
+  $('save').textContent='已同步'
+  setTask(t)
+  sync()
+}
+function sync(){
+  if(!current)return
+  const t=current
+  t.done[t.pos]=!t.votes.includes(null)
+  $('counter').textContent='第 '+(t.pos+1)+' / 17 题'
+  buttons.forEach((group,k)=>group.forEach((button,value)=>button.setAttribute('aria-pressed',String(t.votes[k]===value))))
+  progress.forEach((b,i)=>{
+    b.classList.toggle('now',i===t.pos)
+    b.classList.toggle('done',t.done[i])
+    b.setAttribute('aria-label','第 '+(i+1)+' 题'+(t.done[i]?'已完成':'未完成'))
+  })
+  $('prev').disabled=t.pos===0||working
+  $('next').disabled=working
+  const n=t.votes.filter(v=>v===null).length
+  $('next').textContent=n?'还差 '+n+' 项':t.done.every(Boolean)&&t.pos===16?'提交全部评分':t.pos===16?'前往未完成题':'下一题'
+}
+function vote(cell,n){
+  if(working||!current)return
+  current.votes[cell]=n
+  current.dirty=true
+  sync()
+  persist()
+}
+function persist(){
+  const t=current
+  $('save').textContent='正在保存'
+  queue=queue.then(async()=>{
+    if(!t.dirty)return
+    const copy=t.votes.slice()
+    const res=await call('save',{token:session,pos:t.pos,rev:t.rev,votes:copy})
+    t.rev=res.rev
+    t.dirty=!copy.every((v,i)=>t.votes[i]===v)
+    if(!t.dirty){
+      error(null)
+      $('save').textContent='已保存'
+    }
+  }).catch(e=>{
+    error(e)
+    $('save').textContent='未保存，请重试'
+  })
+  return queue
+}
+async function move(dest){
+  if(working||!current)return
+  working=true
+  sync()
+  try{
+    if(current.dirty)await persist()
+    else await queue
+    if(current.dirty)throw Error('暂未保存，请保持页面打开并重试')
+    if(dest==='submit'){
+      if(!current.done.every(Boolean))throw Error('请完成未评题目')
+      if(!confirm('17 题均已完成。提交后无法再修改，确认提交吗？'))return
+      await call('submit',{token:session,finish:true})
+      current=null
+      session=''
+      data=[]
+      $('work').hidden=true
+      $('pause').hidden=true
+      $('counter').textContent=''
+      $('save').textContent=''
+      $('done').hidden=false
+      window.scrollTo(0,0)
+      setTimeout(home,18000)
+      return
+    }
+    if(dest==='exit'){
+      await call('lock',{token:session})
+      return home()
+    }
+    const task=await call('view',{token:session,pos:dest})
+    error(null)
+    display(task)
+    window.scrollTo(0,0)
+  }catch(e){
+    error(e)
+  }finally{
+    working=false
+    sync()
+  }
+}
+function home(){
+  location.replace('/')
+}
+$('handover').onclick=home
+$('pause').onclick=()=>move('exit')
+$('leave').onclick=()=>{
+  history.replaceState(null,'','/')
+  location.reload()
+}
+$('prev').onclick=()=>move(current.pos-1)
+$('next').onclick=()=>{
+  if(!current||working)return
+  const blank=current.votes.indexOf(null)
+  if(blank!==-1){
+    buttons[blank][1].focus()
+    return
+  }
+  if(current.pos<16)return move(current.pos+1)
+  move(current.done.every(Boolean)?'submit':current.done.indexOf(false))
+}
+for(let i=0;i<17;i++){
+  const b=node('button','',String(i+1))
+  b.onclick=()=>move(i)
+  progress.push(b)
+  $('progress').append(b)
+}
+$('enter').onsubmit=async e=>{
+  e.preventDefault()
+  if(working)return
+  working=true
+  const action=$('enter').querySelector('button')
+  action.disabled=true
+  try{
+    const r=await call('open',{code:$('code').value,consent:$('consent').checked})
+    session=r.token
+    $('enter').reset()
+    error(null)
+    lastInput=Date.now()
+    display(r)
+    window.scrollTo(0,0)
+  }catch(e){
+    error(e)
+  }finally{
+    working=false
+    action.disabled=false
+    sync()
+  }
+}
+window.addEventListener('beforeunload',e=>{
+  if(current?.dirty){
+    e.preventDefault()
+    e.returnValue=''
+  }
+})
+window.addEventListener('pageshow',e=>{
+  if(e.persisted)location.reload()
+})
+for(const event of ['pointerdown','keydown','wheel'])document.addEventListener(event,()=>{lastInput=Date.now()})
+setInterval(()=>{
+  if(current&&!working&&!current.dirty&&Date.now()-lastInput>600000)move('exit')
+},30000)
+function number(n){
+  return Number.isFinite(n)?n.toFixed(2):'—'
+}
+function showSummary(){
+  const table=$('summary')
+  table.replaceChildren()
+  const group=stats.results.filter(r=>r.scope===$('scope').value)
+  const methods=group.filter(r=>!r.baseline&&r.criterion===axes[0]).map(r=>r.method)
+  for(const row of group.filter(r=>!r.baseline)){
+    const tr=node('tr')
+    const paired=group.find(r=>r.baseline===row.method&&r.criterion===row.criterion)
+    const diff=paired?number(paired.mean)+' ['+number(paired.lo95)+', '+number(paired.hi95)+']':'参照'
+    for(const v of [texts[axes.indexOf(row.criterion)][0],titles[1+methods.indexOf(row.method)].textContent,row.valid,number(row.mean),diff])tr.append(node('td','',v))
+    table.append(tr)
+  }
+}
+async function reveal(){
+  try{
+    const task=await call('reveal',{key:manager,task:Number($('request').value)})
+    task.names.forEach((s,i)=>{titles[i+1].textContent=s})
+    $('footer').hidden=true
+    $('hint').hidden=true
+    $('legend').firstElementChild.textContent='本题平均评分 · 1 至 5 分'
+    setTask(task)
+    buildGrid(task.means)
+    showSummary()
+  }catch(e){error(e)}
+}
+async function updateStaff(){
+  try{
+    const state=await call('staff',{key:manager})
+    stats=state
+    $('entry').hidden=true
+    $('staff').hidden=false
+    $('tally').textContent=state.seats.filter(s=>s.closed).length+' / 12 已提交'
+    $('codeList').replaceChildren()
+    for(const r of state.seats){
+      const card=node('div','seat')
+      const status=r.closed?'已提交':r.begun?'已开始 · 完成 '+r.done+'/17 题':'待发放'
+      card.append(node('div','sub','评审 '+r.id+' · '+status),node('strong','',r.closed?'已锁定':r.pin))
+      $('codeList').append(card)
+    }
+    if(state.ready){
+      $('codeList').hidden=true
+      $('staffScore').hidden=false
+      if(!$('request').options.length){
+        for(let i=0;i<34;i++)$('request').add(new Option('第 '+(i+1)+' 条',i))
+      }
+      await reveal()
+    }
+  }catch(e){error(e)}
+}
+$('request').onchange=reveal
+$('scope').onchange=showSummary
+$('refresh').onclick=updateStaff
+buildGrid(null)
+reset()
+if(manager)updateStaff()
+</script>
+</body>
+</html>

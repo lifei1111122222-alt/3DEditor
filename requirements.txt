@@ -1,0 +1,13 @@
+# Use the existing myenv; do not reinstall PyTorch/CUDA blindly.
+torch>=2.1
+numpy
+pandas
+tqdm
+trimesh>=4.6
+scipy
+matplotlib
+omegaconf
+einops
+scikit-image
+transformers
+huggingface-hub
